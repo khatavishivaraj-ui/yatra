@@ -14,7 +14,7 @@ progress();
 ["from", "to"].forEach(i => $(i).oninput = route);["km", "spd", "hrs", "use", "price"].forEach(i => $(i).oninput = calc); $("place").oninput = near; $("brand").onchange = near;
 const slow = (top_speed, use_primary) => ({ costing: "motor_scooter", costing_options: { motor_scooter: { top_speed, use_primary, use_hills: 0.1 } } });
 const V = {
-    Tractor: { speed: 22, use: 4, price: 92, route: slow(25, 0.6), brands: ["Mahindra", "Swaraj", "Sonalika", "Massey Ferguson", "John Deere", "Farmtrac", "Powertrac", "New Holland", "Eicher", "Kubota"], warn: "Tractors are banned on many expressways. Do not take one, and check signboards.", last: "No passengers in the trolley" },
+    Tractor: { speed: 22, use: 4, price: 92, route: slow(25, 0.6), brands: ["Mahindra", "Swaraj", "Sonalika", "Massey Ferguson", "John Deere", "Farmtrac", "Powertrac", "New Holland", "Eicher", "Kubota"], warn: "Tractors are banned on many expressways. Do not take one, and check signboards." },
     Car: { speed: 55, use: 3.5, price: 95, route: { costing: "auto" }, brands: ["Maruti Suzuki", "Hyundai", "Tata", "Mahindra", "Toyota", "Kia", "Honda", "MG", "Renault", "Skoda", "Volkswagen", "Nissan"], warn: "Wear seat belts and follow speed limits.", last: "Seat belts work for everyone" },
     Bike: { speed: 45, use: 1, price: 95, route: slow(60, 0.8), brands: ["Hero", "Honda", "TVS", "Bajaj", "Royal Enfield", "Yamaha", "Suzuki", "KTM", "Ola Electric", "Ather"], warn: "Bikes are banned on many expressways. Always wear a helmet, rider and pillion.", last: "Helmets for rider and pillion" }
 };
