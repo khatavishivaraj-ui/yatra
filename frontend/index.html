@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Yatra: tractor, car and bike trips</title>
+    <meta name="claude:search"
+        content="A trip planner for travelling in India by tractor. Estimate days and fuel cost, open map searches for pumps, mechanics, puncture shops, showrooms and spare parts, browse places by state and tick off a checklist.">
+    <link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        main {
+            counter-reset: step
+        }
+
+        section h2::before {
+            counter-increment: step;
+            content: counter(step) ". "
+        }
+
+        .row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 10px 0
+        }
+
+        .row button,
+        .card button {
+            width: auto;
+            margin: 0;
+            padding: 8px 14px
+        }
+
+        .row button.on {
+            background: var(--yellow);
+            color: #10261a
+        }
+
+        .xgrid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 10px
+        }
+
+        .xgrid .state {
+            height: 110px;
+            margin: 0;
+            border: 0;
+            color: #fff;
+            text-align: left;
+            display: flex;
+            align-items: flex-end
+        }
+
+        .card {
+            background: var(--bg);
+            border: 2px solid var(--line);
+            border-radius: 18px;
+            padding: 12px
+        }
+
+        .card h3 {
+            margin: 0
+        }
+
+        .card a {
+            display: block;
+            color: var(--green);
+            font-weight: 800;
+            margin: 6px 0
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><strong>🧭
+                Yatra</strong><select id="lang" aria-label="Language" style="width:auto;padding:8px 12px">
+                <option value="en">English</option>
+                <option value="hi">हिन्दी</option>
+                <option value="gu">ગુજરાતી</option>
+            </select></div>
+        <header>
+            <h1>Yatra</h1>
+            <p>Tractor, car or bike, all over India. Plan the trip and find help on the way.</p><a class="cta"
+                href="#plan">Start my trip</a>
+            <div class="road" aria-hidden="true">🚜 🚗 🏍️</div>
+        </header>
+        <div class="alerts"><a href="tel:112">🆘<br>Call 112</a><a href="tel:1033">🛣️<br>Highway help 1033</a><a
+                href="#safe">✅<br>Safety check</a></div>
+
+        <section id="visit">
+            <h2>📍 Best places to visit</h2>
+            <p>Choose a region, state, district and taluk. Then tap Plan trip on a place.</p>
+            <input id="xq" placeholder="Search this list…" aria-label="Search places">
+            <div class="row" id="regions"></div>
+            <div class="row" id="path"></div>
+            <p id="xmsg" role="status"></p>
+            <div class="row" id="types"></div>
+            <div class="row" id="dists"></div>
+            <div class="xgrid" id="xlist"></div>
+        </section>
+        <section id="plan">
+            <h2>🗺️ Plan your trip</h2>
+            <label for="veh">My vehicle</label><select id="veh">
+                <option value="Tractor">🚜 Tractor</option>
+                <option value="Car">🚗 Car</option>
+                <option value="Bike">🏍️ Bike</option>
+            </select>
+            <label for="from">Start from</label><input id="from" placeholder="Example: Anand, Gujarat">
+            <button id="gps">📍 Use my location as start</button><label for="to">Go to</label><input id="to"
+                placeholder="Example: Dwarka, Gujarat">
+            <button id="mic">🎤 Speak the destination</button>
+            <div class="grid"><a class="btn" id="route" target="_blank" rel="noopener">🧭 Show my route</a></div>
+            <p id="warn"></p>
+            <div class="two">
+                <div><label for="km">Distance in km (from map)</label><input id="km" type="number" min="0" value="400">
+                </div>
+                <div><label for="spd">Speed in km per hour</label><input id="spd" type="number" min="1" value="22">
+                </div>
+                <div><label for="hrs">Driving hours per day</label><input id="hrs" type="number" min="1" max="12"
+                        value="7"></div>
+                <div><label for="use">Fuel litres per hour</label><input id="use" type="number" min="0" step="0.5"
+                        value="4"></div>
+                <div><label for="price">Fuel price ₹ per litre</label><input id="price" type="number" min="0"
+                        value="92"></div>
+            </div>
+            <div id="out" aria-live="polite"></div>
+            <p>This is only an estimate. Put your own tractor’s diesel use and today’s price.</p>
+
+        </section>
+        <section id="safe">
+            <h2>✅ Ready to go?</h2>
+            <progress id="bar" max="7" value="0" aria-label="Checklist progress"></progress>
+            <p id="count"></p>
+            <div id="check"></div>
+        </section>
+        <section id="road">
+            <h2>🗺️ Road map</h2>
+            <p>Uses the start and destination above.</p>
+            <button class="go" id="find">Find my road</button>
+            <p id="msg" role="status"></p>
+            <div id="choices"></div>
+            <div id="map"></div>
+            <ol id="steps"></ol>
+            <p><strong>Stay safe:</strong> this map has no live traffic. Follow signboards, keep left and avoid night
+                driving.</p>
+        </section>
+        <section id="trip">
+            <h2>🧭 On your road</h2>
+            <p>Find your road first, then tap a button.</p>
+            <button id="rfuel">⛽ Petrol bunks on this road</button><button id="rhosp">🏥 Hospitals on this
+                road</button><button id="shops">⛽ Shops and hospitals on this road</button><button id="days">🛏️
+                Day-by-day stops</button><button id="wx">🌦️ Weather on the way</button><button id="voice">🔊 Start
+                voice directions</button><button id="group">👥 Share my location with group</button>
+            <div id="extra" aria-live="polite"></div>
+        </section>
+        <section id="help">
+            <h2>🔧 Find help nearby</h2>
+            <label for="place">Town or village (leave empty for near me)</label><input id="place">
+            <label for="brand">Your vehicle brand</label>
+            <select id="brand"></select>
+            <div class="grid" id="near"></div>
+            <p>Phone the shop before you go, to check it is open.</p>
+
+        </section>
+        <section id="report">
+            <h2>📝 Report a problem or add a shop</h2>
+            <p>Saved on this phone only. Use Share to send it to others.</p><select id="rtype" aria-label="Type">
+                <option>Bad road</option>
+                <option>Closed bridge</option>
+                <option>Shop has shut</option>
+                <option>New shop</option>
+            </select><label for="rtext">Place and details (add phone for a shop)</label><input id="rtext"><button
+                id="rsave">Save</button>
+            <div id="reports"></div>
+        </section>
+        <nav><a href="#visit">📍<br>Places</a><a href="#plan">🗺️<br>Plan</a><a href="#safe">✅<br>Safety</a><a
+                href="#road">🛣️<br>Map</a><a href="#help">🔧<br>Help</a></nav>
+    </main>
+    <script src="js/app.js"></script>
+    <script src="js/map.js"></script>
+    <button id="sos" aria-label="SOS">SOS</button>
+    <script src="js/features.js"></script>
+    <script src="js/languages.js"></script>
+    <script src="js/districts.js"></script>
+    <script>
+        (() => {
+
+            const R = { North: "Jammu and Kashmir,Ladakh,Himachal Pradesh,Punjab,Chandigarh,Haryana,Delhi,Uttarakhand,Uttar Pradesh,Rajasthan", West: "Gujarat,Maharashtra,Goa,Dadra and Nagar Haveli and Daman and Diu", South: "Karnataka,Kerala,Tamil Nadu,Andhra Pradesh,Telangana,Puducherry,Lakshadweep,Andaman and Nicobar Islands", "East and Central": "Madhya Pradesh,Chhattisgarh,Bihar,Jharkhand,Odisha,West Bengal", "North East": "Assam,Arunachal Pradesh,Manipur,Meghalaya,Mizoram,Nagaland,Tripura,Sikkim" };
+            let places = [], type = "All", token = 0;
+            function el(tag, text, parent, cls) { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; parent.append(e); return e }
+            async function osm(q) { const r = await fetch("https://overpass-api.de/api/interpreter", { method: "POST", body: new URLSearchParams({ data: "[out:json][timeout:90];" + q }) }); if (!r.ok) throw 0; return (await r.json()).elements }
+            const nm = e => e.tags["name:en"] || e.tags.name;
+            function clear() { ["dists", "xlist", "types", "path"].forEach(i => $(i).innerHTML = ""); $("xmsg").textContent = ""; $("xq").value = ""; places = [] }
+            function states(region) {
+                token++; clear();[...$("regions").children].forEach(b => b.className = b.textContent === region ? "on" : "");
+                R[region].split(",").forEach((s, i) => { const b = el("button", s, $("xlist"), "state"); b.style.background = `linear-gradient(160deg,hsl(${i * 47 % 360} 55% 45%),hsl(${i * 47 % 360 + 30} 60% 24%))`; b.onclick = () => openState(s) })
+            }
+            async function load(label, work, retry) { const t = ++token; $("xmsg").textContent = "Loading " + label + "…"; try { const d = await work(); if (t !== token) return null; $("xmsg").textContent = ""; return d } catch (e) { if (t === token) { $("xmsg").textContent = "Could not load. Wait a minute. "; el("button", "Try again", $("xmsg")).onclick = retry } return null } }
+            function crumb(name, fn) { el("button", name + " ›", $("path")).onclick = fn }
+            function areaButtons(items, fn) { items.filter(nm).sort((a, b) => nm(a).localeCompare(nm(b))).forEach(d => el("button", nm(d), $("dists")).onclick = () => fn(d)) }
+            async function openState(s) {
+                clear(); crumb(s, () => openState(s)); const d = await load("districts", () => osm(`area["name:en"="${s}"]["admin_level"="4"];rel(area)["boundary"="administrative"]["admin_level"="5"];out tags;`), () => openState(s));
+                if (d) { areaButtons(d, x => openArea(s, x)); $("xmsg").textContent = d.length ? "Choose a district." : "No districts listed." }
+            }
+            async function openArea(s, d, t) {
+                const a = t || d; clear(); crumb(s, () => openState(s)); crumb(nm(d), () => openArea(s, d)); if (t) crumb(nm(t), () => openArea(s, d, t));
+                const data = await load("places", async () => {
+                    const base = `area(${3600000000 + a.id})->.a;`;
+                    const found = await osm(base + `(nwr(area.a)[name][tourism~"^(attraction|museum|viewpoint|zoo|theme_park)$"];nwr(area.a)[name][historic];nwr(area.a)[name][natural=beach];nwr(area.a)[name][waterway=waterfall];nwr(area.a)[name][amenity=place_of_worship][wikidata];);out center 400;`);
+                    const subs = t ? [] : await osm(base + `rel(area.a)["boundary"="administrative"]["admin_level"="6"];out tags;`); return { found, subs }
+                }, () => openArea(s, d, t));
+                if (!data) return; areaButtons(data.subs, x => openArea(s, d, x));
+                places = data.found.sort((x, y) => !!y.tags.wikidata - !!x.tags.wikidata).map(e => { const g = e.tags; return { name: nm(e), lat: e.lat ?? e.center.lat, lon: e.lon ?? e.center.lon, known: !!g.wikidata, type: g.amenity ? "Worship" : g.historic ? "Heritage" : g.natural || g.waterway ? "Nature" : g.tourism === "museum" ? "Museums" : "Attractions" } });
+                type = "All";["All", "Worship", "Heritage", "Nature", "Museums", "Attractions"].forEach(n => el("button", n, $("types"), n === type ? "on" : "").onclick = ev => { type = n;[...$("types").children].forEach(b => b.className = b === ev.target ? "on" : ""); draw() }); draw()
+            }
+            function draw() {
+                const q = $("xq").value.toLowerCase(), list = places.filter(p => (type === "All" || p.type === type) && p.name.toLowerCase().includes(q)); $("xlist").innerHTML = "";
+                list.forEach(p => {
+                    const c = el("div", "", $("xlist"), "card"); el("h3", p.name, c); el("div", (p.known ? "⭐ Well known · " : "") + p.type, c); el("small", p.lat.toFixed(5) + ", " + p.lon.toFixed(5), c); el("br", "", c);
+                    el("a", "📍 Exact location", c).href = `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}`; el("button", "🚜 Plan trip", c).onclick = () => { $("to").value = p.lat.toFixed(5) + ", " + p.lon.toFixed(5); route(); $("plan").scrollIntoView() }
+                });
+                $("xmsg").textContent = list.length ? list.length + " places. Taluk buttons are above, where the map lists them." : "No places listed here on the map."
+            }
+            $("xq").oninput = () => { if (places.length) return draw(); const q = $("xq").value.toLowerCase(); document.querySelectorAll("#dists button,.state").forEach(b => b.hidden = !b.textContent.toLowerCase().includes(q)) };
+            Object.keys(R).forEach(r => el("button", r, $("regions")).onclick = () => states(r)); states("West");
+        })();
+    </script>
+</body>
+
+</html>

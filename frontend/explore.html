@@ -1,0 +1,55 @@
+(()=>{
+
+const R={North:"Jammu and Kashmir,Ladakh,Himachal Pradesh,Punjab,Chandigarh,Haryana,Delhi,Uttarakhand,Uttar
+Pradesh,Rajasthan",West:"Gujarat,Maharashtra,Goa,Dadra and Nagar Haveli and Daman and Diu",South:"Karnataka,Kerala,Tamil
+Nadu,Andhra Pradesh,Telangana,Puducherry,Lakshadweep,Andaman and Nicobar Islands","East and Central":"Madhya
+Pradesh,Chhattisgarh,Bihar,Jharkhand,Odisha,West Bengal","North East":"Assam,Arunachal
+Pradesh,Manipur,Meghalaya,Mizoram,Nagaland,Tripura,Sikkim"};
+let places=[],type="All",token=0;
+function el(tag,text,parent,cls){const
+e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;parent.append(e);return e}
+async function osm(q){const r=await fetch("https://overpass-api.de/api/interpreter",{method:"POST",body:new
+URLSearchParams({data:"[out:json][timeout:90];"+q})});if(!r.ok)throw 0;return (await r.json()).elements}
+const nm=e=>e.tags["name:en"]||e.tags.name;
+function
+clear(){["dists","xlist","types","path"].forEach(i=>$(i).innerHTML="");$("xmsg").textContent="";$("xq").value="";places=[]}
+function
+states(region){token++;clear();[...$("regions").children].forEach(b=>b.className=b.textContent===region?"on":"");
+R[region].split(",").forEach((s,i)=>{const
+b=el("button",s,$("xlist"),"state");b.style.background=`linear-gradient(160deg,hsl(${i*47%360} 55%
+45%),hsl(${i*47%360+30} 60% 24%))`;b.onclick=()=>openState(s)})}
+async function load(label,work,retry){const t=++token;$("xmsg").textContent="Loading "+label+"…";try{const d=await
+work();if(t!==token)return null;$("xmsg").textContent="";return d}catch(e){if(t===token){$("xmsg").textContent="Could
+not load. Wait a minute. ";el("button","Try again",$("xmsg")).onclick=retry}return null}}
+function crumb(name,fn){el("button",name+" ›",$("path")).onclick=fn}
+function
+areaButtons(items,fn){items.filter(nm).sort((a,b)=>nm(a).localeCompare(nm(b))).forEach(d=>el("button",nm(d),$("dists")).onclick=()=>fn(d))}
+async function openState(s){clear();crumb(s,()=>openState(s));const d=await
+load("districts",()=>osm(`area["name:en"="${s}"]["admin_level"="4"];rel(area)["boundary"="administrative"]["admin_level"="5"];out
+tags;`),()=>openState(s));
+if(d){areaButtons(d,x=>openArea(s,x));$("xmsg").textContent=d.length?"Choose a district.":"No districts listed."}}
+async function openArea(s,d,t){const
+a=t||d;clear();crumb(s,()=>openState(s));crumb(nm(d),()=>openArea(s,d));if(t)crumb(nm(t),()=>openArea(s,d,t));
+const data=await load("places",async()=>{const base=`area(${3600000000+a.id})->.a;`;
+const found=await
+osm(base+`(nwr(area.a)[name][tourism~"^(attraction|museum|viewpoint|zoo|theme_park)$"];nwr(area.a)[name][historic];nwr(area.a)[name][natural=beach];nwr(area.a)[name][waterway=waterfall];nwr(area.a)[name][amenity=place_of_worship][wikidata];);out
+center 400;`);
+const subs=t?[]:await osm(base+`rel(area.a)["boundary"="administrative"]["admin_level"="6"];out
+tags;`);return{found,subs}},()=>openArea(s,d,t));
+if(!data)return;areaButtons(data.subs,x=>openArea(s,d,x));
+places=data.found.sort((x,y)=>!!y.tags.wikidata-!!x.tags.wikidata).map(e=>{const
+g=e.tags;return{name:nm(e),lat:e.lat??e.center.lat,lon:e.lon??e.center.lon,known:!!g.wikidata,type:g.amenity?"Worship":g.historic?"Heritage":g.natural||g.waterway?"Nature":g.tourism==="museum"?"Museums":"Attractions"}});
+type="All";["All","Worship","Heritage","Nature","Museums","Attractions"].forEach(n=>el("button",n,$("types"),n===type?"on":"").onclick=ev=>{type=n;[...$("types").children].forEach(b=>b.className=b===ev.target?"on":"");draw()});draw()}
+function draw(){const
+q=$("xq").value.toLowerCase(),list=places.filter(p=>(type==="All"||p.type===type)&&p.name.toLowerCase().includes(q));$("xlist").innerHTML="";
+list.forEach(p=>{const c=el("div","",$("xlist"),"card");el("h3",p.name,c);el("div",(p.known?"⭐ Well known ·
+":"")+p.type,c);el("small",p.lat.toFixed(5)+", "+p.lon.toFixed(5),c);el("br","",c);
+el("a","📍 Exact location",c).href=`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}`;el("button","🚜
+Plan trip",c).onclick=()=>{$("to").value=p.lat.toFixed(5)+", "+p.lon.toFixed(5);route();$("plan").scrollIntoView()}});
+$("xmsg").textContent=list.length?list.length+" places. Taluk buttons are above, where the map lists them.":"No places
+listed here on the map."}
+$("xq").oninput=()=>{if(places.length)return draw();const
+q=$("xq").value.toLowerCase();document.querySelectorAll("#dists
+button,.state").forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(q))};
+Object.keys(R).forEach(r=>el("button",r,$("regions")).onclick=()=>states(r));states("West");
+})();
